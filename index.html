@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Vector DB - Dashboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;family=Manrope:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+tailwind.config = {
+    darkMode: "class",
+    theme: {
+        extend: {
+            "colors": {
+                "primary-fixed": "#63f7ff",
+                "surface-container-lowest": "#0d0d16",
+                "on-surface": "#e4e1ee",
+                "surface-container-highest": "#34343e",
+                "error": "#ffb4ab",
+                "surface-container-low": "#1b1b24",
+                "primary": "#e9feff",
+                "secondary-container": "#d05bff",
+                "on-background": "#e4e1ee",
+                "surface": "#13131b",
+                "primary-container": "#00f5ff",
+                "outline-variant": "#3a494a",
+                "background": "#13131b",
+                "secondary": "#ecb1ff",
+                "surface-variant": "#34343e",
+                "on-primary": "#003739",
+                "outline": "#849495"
+            },
+            "fontFamily": {
+                "headline": ["Space Grotesk"],
+                "body": ["Manrope"],
+                "space": ["Space Grotesk"]
+            }
+        }
+    }
+}
+</script>
+<style>
+body { background-color: #07070f; color: #e4e1ee; font-family: 'Manrope', sans-serif; overflow: hidden; display: flex; flex-direction: column; height: 100vh; }
+.glass-panel { background: rgba(27, 27, 36, 0.7); backdrop-filter: blur(16px); }
+.neon-glow-cyan { box-shadow: 0 0 15px rgba(0, 245, 255, 0.2); }
+.vector-grid { background-image: radial-gradient(circle, rgba(99, 247, 255, 0.05) 1px, transparent 1px); background-size: 32px 32px; }
+.material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+
+/* Existing components ported to match the new dark mode aesthetic */
+.tab-content { display: none; flex-direction: column; flex: 1; overflow-y: auto; gap: 16px; padding: 16px;}
+.tab-content.on { display: flex; }
+.tab { flex: 1; padding: 16px; text-align: center; font-size: 12px; font-weight: bold; text-transform: uppercase; cursor: pointer; color: #849495; border-bottom: 2px solid transparent; transition: all .2s; }
+.tab.on { color: #63f7ff; border-bottom-color: #63f7ff; }
+
+/* Scrollbars */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #3a494a; border-radius: 2px; }
+
+/* Custom Overrides for JS rendering */
+.rcard { background: rgba(27,27,36,0.6); border: 1px solid rgba(58,73,74,0.3); border-radius: 12px; padding: 16px; margin-bottom: 8px; transition: all 0.2s; cursor: pointer; }
+.rcard:hover { background: #34343e; border-color: #63f7ff; }
+.rrank { font-size: 10px; color: #63f7ff; letter-spacing: 1px; margin-bottom: 4px; background: rgba(99,247,255,0.1); display: inline-block; padding: 2px 6px; border-radius: 4px; }
+.rmeta { font-size: 14px; font-weight: bold; font-family: 'Space Grotesk'; margin-bottom: 8px; color: #e4e1ee; }
+.rfoot { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: #849495; }
+.rcat { padding: 3px 8px; border-radius: 6px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: bold; }
+.del { background: rgba(255,180,171,0.1); color: #ffb4ab; border: 1px solid rgba(255,180,171,0.2); border-radius: 6px; padding: 4px 8px; cursor: pointer; }
+.del:hover { background: rgba(255,180,171,0.2); }
+
+.dcard { background: rgba(27,27,36,0.6); border: 1px solid rgba(58,73,74,0.3); border-radius: 12px; padding: 16px; margin-bottom: 8px; }
+.dcard-title { font-size: 14px; font-weight: bold; font-family: 'Space Grotesk'; color: #00f5ff; margin-bottom: 4px; }
+.dcard-preview { font-size: 12px; color: #849495; margin-bottom: 8px; }
+.dcard-foot { display: flex; justify-content: space-between; }
+.dcard-words { font-size: 10px; color: #849495; }
+
+.chat-history { display: flex; flex-direction: column; gap: 16px; padding-bottom: 20px; }
+.chat-q { background: rgba(99,247,255,0.1); border: 1px solid rgba(99,247,255,0.2); border-radius: 12px; padding: 12px 16px; font-size: 13px; color: #e4e1ee; align-self: flex-end; max-width: 90%; }
+.chat-a { background: rgba(27,27,36,0.6); border: 1px solid rgba(58,73,74,0.3); border-radius: 12px; padding: 16px; font-size: 13px; align-self: flex-start; width: 100%; }
+.chat-a-label { font-size: 10px; color: #d05bff; letter-spacing: 1px; font-weight: bold; margin-bottom: 8px; text-transform: uppercase; }
+.chat-a-text { color: #e4e1ee; line-height: 1.6; }
+.chat-ctx { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(58,73,74,0.3); }
+.chat-ctx-label { font-size: 10px; color: #849495; margin-bottom: 8px; letter-spacing: 1px; text-transform: uppercase; }
+.ctx-chip { display: inline-block; font-size: 10px; background: rgba(208,91,255,0.1); border: 1px solid rgba(208,91,255,0.2); color: #ecb1ff; padding: 4px 8px; border-radius: 12px; margin: 2px 4px 2px 0; cursor: pointer; }
+.ctx-expand { display: none; font-size: 11px; color: #849495; background: #0d0d16; padding: 8px; border-radius: 8px; margin-top: 8px; }
+
+.thinking { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #849495; padding: 12px; }
+.spinner { width: 16px; height: 16px; border: 2px solid rgba(58,73,74,0.5); border-top-color: #00f5ff; border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.typing::after { content: '▋'; animation: blink 1s step-end infinite; color: #00f5ff; }
+@keyframes blink { 50% { opacity: 0; } }
+
+#tip { position: fixed; display: none; background: #13131b; border: 1px solid #3a494a; border-radius: 8px; padding: 10px; font-size: 12px; z-index: 200; pointer-events: none; color: #e4e1ee; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+.sec { font-size: 10px; font-family: 'Space Grotesk'; font-weight: bold; letter-spacing: 2px; color: #00f5ff; text-transform: uppercase; margin-bottom: 8px; }
+
+input[type=range] { width: 100%; accent-color: #00f5ff; }
+.btn-p { background: linear-gradient(135deg, #00dce5, #00f5ff); color: #002021; font-weight: bold; padding: 10px; border-radius: 8px; width: 100%; box-shadow: 0 0 15px rgba(0,245,255,0.3); transition: all 0.2s; cursor: pointer; border: none; }
+.btn-p:hover { box-shadow: 0 0 25px rgba(0,245,255,0.5); transform: translateY(-1px); }
+.btn-s { background: transparent; border: 1px solid #3a494a; color: #e4e1ee; padding: 10px; border-radius: 8px; width: 100%; transition: all 0.2s; cursor: pointer; }
+.btn-s:hover { background: #34343e; border-color: #00f5ff; }
+.algo-row { display: flex; gap: 8px; }
+.algo-btn { flex: 1; background: #1b1b24; border: 1px solid #3a494a; color: #849495; border-radius: 8px; padding: 8px 4px; font-size: 11px; cursor: pointer; text-align: center; transition: all 0.2s; }
+.algo-btn.on { background: rgba(0,245,255,0.1); border-color: #00f5ff; color: #00f5ff; }
+
+input, select, textarea { background: #0d0d16; border: 1px solid #3a494a; color: #e4e1ee; border-radius: 8px; padding: 10px; width: 100%; font-family: 'Manrope'; outline: none; transition: border-color 0.2s; }
+input:focus, select:focus, textarea:focus { border-color: #00f5ff; }
+
+/* Benchmark and layers */
+.lat-big { font-size: 36px; font-family: 'Space Grotesk'; font-weight: bold; color: #00f5ff; text-shadow: 0 0 20px rgba(0,245,255,0.3); }
+.lat-sub { font-size: 12px; color: #849495; }
+.brow { margin-bottom: 8px; }
+.blabel { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 4px; }
+.btrack { height: 6px; background: #0d0d16; border-radius: 3px; }
+.bfill { height: 100%; border-radius: 3px; }
+.lrow { display: flex; align-items: center; gap: 8px; font-size: 11px; margin-bottom: 6px; }
+.lnum { width: 24px; color: #d05bff; }
+.ltrack { flex: 1; height: 4px; background: #0d0d16; border-radius: 2px; }
+.lfill { height: 100%; background: #d05bff; border-radius: 2px; }
+.lcount { width: 80px; text-align: right; color: #849495; }
+
+.legend .leg-row { display: flex; align-items: center; gap: 8px; font-size: 12px; margin-bottom: 6px; color: #e4e1ee; }
+.dot { width: 10px; height: 10px; border-radius: 50%; }
+
+.badge { font-size: 10px; padding: 3px 8px; border-radius: 12px; border: 1px solid #3a494a; color: #849495; }
+.badge.hl { background: rgba(0,245,255,0.1); border-color: #00f5ff; color: #00f5ff; }
+.badge.ok { background: rgba(166,227,161,0.1); border-color: #a6e3a1; color: #a6e3a1; }
+.badge.err { background: rgba(255,180,171,0.1); border-color: #ffb4ab; color: #ffb4ab; }
+</style>
+</head>
+<body>
+
+<nav class="flex justify-between items-center px-8 py-4 w-full bg-[#13131b]/80 backdrop-blur-md shadow-2xl shadow-cyan-500/10 z-50 shrink-0 border-b border-outline-variant/30">
+    <div class="flex items-center gap-6">
+        <h1 class="text-2xl font-black bg-gradient-to-br from-[#e9feff] to-[#00f5ff] bg-clip-text text-transparent font-['Space_Grotesk'] tracking-tight">Vector DB</h1>
+        <div class="flex gap-2 items-center ml-4">
+            <span class="badge hl">HNSW</span>
+            <span class="badge">KD-TREE</span>
+            <span class="badge">BRUTE FORCE</span>
+            <span class="badge" id="ollamaBadge">OLLAMA...</span>
+        </div>
+    </div>
+    <span id="statsLabel" class="text-sm text-outline font-space">loading...</span>
+</nav>
+
+<div class="flex flex-1 overflow-hidden">
+    <!-- LEFT PANEL -->
+    <aside class="w-[280px] glass-panel border-r border-outline-variant/30 flex flex-col p-6 z-40 overflow-y-auto gap-6 shrink-0">
+        <div>
+            <div class="sec">Query (Demo Vectors)</div>
+            <div class="space-y-3">
+                <input type="text" id="qInput" placeholder="binary tree, sushi..." />
+                <button class="btn-p" onclick="runSearch()">⚡ SEARCH</button>
+            </div>
+        </div>
+        <div>
+            <div class="sec">Algorithm</div>
+            <div class="algo-row">
+                <div class="algo-btn on" data-algo="hnsw" onclick="setAlgo(this)">HNSW</div>
+                <div class="algo-btn" data-algo="kdtree" onclick="setAlgo(this)">KD-TREE</div>
+                <div class="algo-btn" data-algo="bruteforce" onclick="setAlgo(this)">BRUTE</div>
+            </div>
+        </div>
+        <div>
+            <div class="sec">Distance Metric</div>
+            <select id="metric">
+                <option value="cosine">Cosine Similarity</option>
+                <option value="euclidean">Euclidean Distance</option>
+                <option value="manhattan">Manhattan Distance</option>
+            </select>
+        </div>
+        <div>
+            <div class="sec flex justify-between"><span>Top-K</span> <span id="kLabel" class="text-on-surface">5</span></div>
+            <input type="range" id="kSlider" min="1" max="10" value="5" oninput="document.getElementById('kLabel').textContent=this.value">
+        </div>
+        <div>
+            <div class="sec">Category Legend</div>
+            <div class="legend">
+                <div class="leg-row"><div class="dot" style="background:#00d9ff;box-shadow:0 0 8px #00d9ff"></div>CS / Algorithms</div>
+                <div class="leg-row"><div class="dot" style="background:#b388ff;box-shadow:0 0 8px #b388ff"></div>Mathematics</div>
+                <div class="leg-row"><div class="dot" style="background:#ffb74d;box-shadow:0 0 8px #ffb74d"></div>Food &amp; Cooking</div>
+                <div class="leg-row"><div class="dot" style="background:#69f0ae;box-shadow:0 0 8px #69f0ae"></div>Sports &amp; Games</div>
+                <div class="leg-row"><div class="dot" style="background:#a6e3a1;box-shadow:0 0 8px #a6e3a1"></div>Documents (RAG)</div>
+            </div>
+        </div>
+        <div>
+            <div class="sec">Insert Demo Vector</div>
+            <div class="space-y-3">
+                <input type="text" id="addMeta" placeholder="Description..." />
+                <select id="addCat">
+                    <option value="cs">CS / Algorithms</option>
+                    <option value="math">Mathematics</option>
+                    <option value="food">Food &amp; Cooking</option>
+                    <option value="sports">Sports &amp; Games</option>
+                </select>
+                <button class="btn-s" onclick="addVector()">+ INSERT</button>
+            </div>
+        </div>
+        <div>
+            <div class="sec">Benchmark</div>
+            <button class="btn-s" onclick="runBenchmark()">▶ COMPARE ALL ALGOS</button>
+        </div>
+    </aside>
+
+    <!-- CENTER PANEL -->
+    <main class="flex-1 relative bg-surface-container-lowest vector-grid">
+        <div class="absolute inset-0 pointer-events-none bg-gradient-to-b from-primary-fixed/5 via-transparent to-transparent"></div>
+        <canvas id="scatter" class="w-full h-full relative z-10"></canvas>
+    </main>
+
+    <!-- RIGHT PANEL -->
+    <aside class="w-[400px] glass-panel border-l border-outline-variant/30 flex flex-col z-40 shrink-0 bg-[#1b1b24]/50">
+        <div class="flex border-b border-outline-variant/30 shrink-0 bg-[#13131b]">
+            <div class="tab on" onclick="switchTab('search')">Search</div>
+            <div class="tab" onclick="switchTab('docs')">Documents</div>
+            <div class="tab" onclick="switchTab('rag')">Ask AI</div>
+        </div>
+
+        <!-- SEARCH TAB -->
+        <div class="tab-content on" id="tab-search">
+            <div>
+                <div class="sec">Search Latency</div>
+                <div class="lat-big" id="latBig">—</div>
+                <div class="lat-sub" id="latSub">No query yet</div>
+            </div>
+            <div class="flex-1 overflow-y-auto">
+                <div class="sec">Top Matches</div>
+                <div id="results"><div class="text-outline text-xs">Run a search to see results...</div></div>
+            </div>
+            <div class="mt-4 shrink-0">
+                <div class="sec">Query Embedding (16D)</div>
+                <canvas id="vecCvs" height="76" class="w-full bg-[#0d0d16] rounded-xl border border-outline-variant/30"></canvas>
+            </div>
+            <div id="benchSec" style="display:none" class="mt-4 shrink-0">
+                <div class="sec">Algorithm Comparison</div>
+                <div id="benchBars"></div>
+            </div>
+            <div class="mt-4 shrink-0">
+                <div class="sec">HNSW Graph Layers</div>
+                <div id="layers"><div class="text-outline text-xs">Loading...</div></div>
+            </div>
+        </div>
+
+        <!-- DOCS TAB -->
+        <div class="tab-content" id="tab-docs">
+            <div>
+                <div class="sec">Ollama Status</div>
+                <div id="ollamaStatus" class="bg-[#0d0d16] border border-outline-variant/30 rounded-xl p-4 text-xs text-on-surface">Checking...</div>
+            </div>
+            <div class="mt-4">
+                <div class="sec">Insert Document</div>
+                <div class="space-y-3">
+                    <input type="text" id="docTitle" placeholder="Document title..." />
+                    <textarea id="docText" placeholder="Paste content here..." rows="4"></textarea>
+                    <button class="btn-p shadow-none border border-[#00f5ff]/30 text-[#00f5ff] bg-transparent hover:bg-[#00f5ff]/10" id="insertDocBtn" onclick="insertDocument()">⚡ EMBED &amp; INSERT</button>
+                    <div id="insertStatus" class="text-xs text-outline"></div>
+                </div>
+            </div>
+            <div class="mt-4 flex-1 overflow-y-auto">
+                <div class="sec">Stored Documents (<span id="docCountLabel">0</span>)</div>
+                <div id="docList"><div class="text-outline text-xs">No documents yet.</div></div>
+            </div>
+        </div>
+
+        <!-- ASK AI TAB -->
+        <div class="tab-content" id="tab-rag">
+            <div class="shrink-0">
+                <div class="sec">Ask a Question</div>
+                <div class="space-y-3">
+                    <textarea id="ragQuestion" rows="3" placeholder="Ask AI about inserted documents..."></textarea>
+                    <div class="flex gap-2">
+                        <select id="ragK" class="w-24 shrink-0">
+                            <option value="2">Top 2</option>
+                            <option value="3" selected>Top 3</option>
+                            <option value="5">Top 5</option>
+                        </select>
+                        <button class="btn-p" id="askBtn" onclick="askAI()">🤖 ASK AI</button>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-6 flex-1 overflow-y-auto border-t border-outline-variant/30 pt-4">
+                <div class="sec">Conversation</div>
+                <div id="chatHistory" class="chat-history">
+                    <div class="text-outline text-xs">Ask a question to start...</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+</div>
+
+<div id="tip"></div>
+
+<script>
+
+// ════════════════════════════════════════════════════════════
+//  CONSTANTS
+// ════════════════════════════════════════════════════════════
+const API  = 'http://localhost:8080';
+const DIMS = 16;
+const COL  = { cs:'#00d9ff', math:'#b388ff', food:'#ffb74d', sports:'#69f0ae', doc:'#a6e3a1', default:'#90a4ae' };
+const DIM_COL = ['#00d9ff','#00d9ff','#00d9ff','#00d9ff','#b388ff','#b388ff','#b388ff','#b388ff',
+                 '#ffb74d','#ffb74d','#ffb74d','#ffb74d','#69f0ae','#69f0ae','#69f0ae','#69f0ae'];
+
+// ════════════════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════════════════
+let allItems = [], pcaPoints = [], hitIds = new Set(), queryPt = null;
+let hoverItem = null, pulse = 0, selAlgo = 'hnsw', searchResults = [];
+
+// ════════════════════════════════════════════════════════════
+//  TABS
+// ════════════════════════════════════════════════════════════
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    const names = ['search','docs','rag'];
+    t.classList.toggle('on', names[i] === name);
+  });
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('on'));
+  document.getElementById('tab-' + name).classList.add('on');
+  if (name === 'docs') loadDocList();
+}
+
+// ════════════════════════════════════════════════════════════
+//  TEXT → 16-D EMBEDDING (for demo vectors)
+// ════════════════════════════════════════════════════════════
+const KW = {
+  cs:     ['algorithm','data','tree','graph','array','linked','hash','stack','queue','sort','binary','dynamic','programming','recursion','complexity','pointer','node','search','insert','bfs','dfs','heap','trie'],
+  math:   ['calculus','matrix','probability','theorem','integral','derivative','linear','algebra','equation','function','prime','modular','combinatorics','permutation','eigenvalue','statistics','proof'],
+  food:   ['food','pizza','sushi','ramen','pasta','recipe','cook','eat','restaurant','dish','ingredient','flavor','spice','noodle','bread','croissant','taco','fish','rice','soup'],
+  sports: ['sport','basketball','football','tennis','chess','swim','game','play','score','team','athlete','competition','match','tournament','olympic','dribble','tackle','serve']
+};
+
+function textToEmbedding(text) {
+  const t = text.toLowerCase(), ws = t.split(/\s+/);
+  const s = {cs:0,math:0,food:0,sports:0};
+  for (const w of ws)
+    for (const [cat, kws] of Object.entries(KW))
+      for (const kw of kws) if (w.includes(kw)||kw.startsWith(w)) { s[cat]+=0.35; break; }
+  const mx = Math.max(...Object.values(s), 0.01);
+  const n = v => Math.min(v/mx*0.88, 0.94);
+  const jitter = () => (Math.random()-.5)*.04;
+  const emb = new Array(16).fill(0.08);
+  const fill = (i,score) => {
+    if (score<.01) return;
+    const b = n(score);
+    emb[i]=Math.max(.05,b+jitter()); emb[i+1]=Math.max(.05,b+jitter());
+    emb[i+2]=Math.max(.05,b*.92+jitter()); emb[i+3]=Math.max(.05,b*.87+jitter());
+  };
+  fill(0,s.cs); fill(4,s.math); fill(8,s.food); fill(12,s.sports);
+  return emb;
+}
+
+// ════════════════════════════════════════════════════════════
+//  PCA
+// ════════════════════════════════════════════════════════════
+function pca2D(embs) {
+  const n = embs.length, d = embs[0].length;
+  if (n < 2) return embs.map(() => [0,0]);
+  const mean = new Array(d).fill(0);
+  for (const e of embs) for (let i=0;i<d;i++) mean[i]+=e[i]/n;
+  const X = embs.map(e => e.map((v,i)=>v-mean[i]));
+  function powerIter(X,excl) {
+    let v = new Array(d).fill(0).map(()=>Math.random()-.5);
+    if (excl) { let dot=v.reduce((s,vi,i)=>s+vi*excl[i],0); v=v.map((vi,i)=>vi-dot*excl[i]); }
+    let nrm = Math.sqrt(v.reduce((s,vi)=>s+vi*vi,0));
+    v = v.map(vi=>vi/nrm);
+    for (let it=0;it<200;it++) {
+      const Xv=X.map(xi=>xi.reduce((s,xij,j)=>s+xij*v[j],0));
+      const nv=new Array(d).fill(0);
+      for (let k=0;k<n;k++) for (let j=0;j<d;j++) nv[j]+=X[k][j]*Xv[k];
+      if (excl) { let dot=nv.reduce((s,vi,i)=>s+vi*excl[i],0); for (let i=0;i<d;i++) nv[i]-=dot*excl[i]; }
+      nrm=Math.sqrt(nv.reduce((s,vi)=>s+vi*vi,0));
+      if (nrm<1e-10) break;
+      const prev=v.slice(); v=nv.map(vi=>vi/nrm);
+      if (v.reduce((s,vi,i)=>s+(vi-prev[i])**2,0)<1e-12) break;
+    }
+    return v;
+  }
+  const pc1=powerIter(X,null), pc2=powerIter(X,pc1);
+  return X.map(x=>[x.reduce((s,v,i)=>s+v*pc1[i],0),x.reduce((s,v,i)=>s+v*pc2[i],0)]);
+}
+
+// ════════════════════════════════════════════════════════════
+//  SCATTER PLOT
+// ════════════════════════════════════════════════════════════
+const sc=document.getElementById('scatter'), ctx=sc.getContext('2d');
+let bounds={minX:-1,maxX:1,minY:-1,maxY:1};
+
+function resize() { const r=sc.parentElement.getBoundingClientRect(); sc.width=r.width; sc.height=r.height; }
+window.addEventListener('resize', resize);
+
+function w2c(wx,wy) {
+  const P=70,W=sc.width,H=sc.height,rx=bounds.maxX-bounds.minX||1,ry=bounds.maxY-bounds.minY||1;
+  return [P+((wx-bounds.minX)/rx)*(W-2*P), H-P-((wy-bounds.minY)/ry)*(H-2*P)];
+}
+
+function drawFrame() {
+  ctx.clearRect(0,0,sc.width,sc.height);
+  ctx.fillStyle='#07070f'; ctx.fillRect(0,0,sc.width,sc.height);
+  ctx.strokeStyle='#0e0e1e'; ctx.lineWidth=1;
+  for (let i=0;i<=8;i++) {
+    const tx=70+(i/8)*(sc.width-140),ty=70+(i/8)*(sc.height-140);
+    ctx.beginPath();ctx.moveTo(tx,70);ctx.lineTo(tx,sc.height-70);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(70,ty);ctx.lineTo(sc.width-70,ty);ctx.stroke();
+  }
+  ctx.fillStyle='#1a1a38'; ctx.font='11px Fira Code,monospace';
+  ctx.fillText('PC₁ →',sc.width/2-40,sc.height-18);
+  ctx.save();ctx.translate(18,sc.height/2+50);ctx.rotate(-Math.PI/2);ctx.fillText('PC₂ →',0,0);ctx.restore();
+  ctx.fillStyle='#151530'; ctx.font='12px Fira Code,monospace';
+  ctx.fillText('2D PCA Projection  ·  Semantic Space',80,28);
+
+  if (queryPt && hitIds.size>0) {
+    const [qx,qy]=w2c(queryPt.x,queryPt.y);
+    for (const pt of pcaPoints) {
+      if (!hitIds.has(pt.item.id)) continue;
+      const [px,py]=w2c(pt.x,pt.y);
+      ctx.strokeStyle='rgba(108,99,255,0.18)'; ctx.lineWidth=1; ctx.setLineDash([4,4]);
+      ctx.beginPath();ctx.moveTo(qx,qy);ctx.lineTo(px,py);ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+  for (const pt of pcaPoints) {
+    const [cx,cy]=w2c(pt.x,pt.y);
+    const col=COL[pt.item.category]||COL.default;
+    const isHit=hitIds.has(pt.item.id), r=isHit?10:7;
+    if (isHit) {
+      const pr=r+7+Math.sin(pulse)*3.5;
+      ctx.beginPath();ctx.arc(cx,cy,pr,0,2*Math.PI);
+      ctx.strokeStyle=col+'55';ctx.lineWidth=1.5;ctx.stroke();
+    }
+    const grd=ctx.createRadialGradient(cx,cy,0,cx,cy,r*3);
+    grd.addColorStop(0,col+(isHit?'bb':'88'));grd.addColorStop(1,'transparent');
+    ctx.beginPath();ctx.arc(cx,cy,r*3,0,2*Math.PI);ctx.fillStyle=grd;ctx.fill();
+    ctx.beginPath();ctx.arc(cx,cy,r,0,2*Math.PI);ctx.fillStyle=col;ctx.fill();
+    if (hoverItem&&hoverItem.id===pt.item.id) {
+      ctx.beginPath();ctx.arc(cx,cy,r+5,0,2*Math.PI);ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.stroke();
+    }
+  }
+  if (queryPt) {
+    const [qx,qy]=w2c(queryPt.x,queryPt.y);
+    ctx.save();ctx.translate(qx,qy);
+    ctx.shadowColor='#fff';ctx.shadowBlur=18;
+    ctx.beginPath();
+    for (let i=0;i<10;i++){const a=(i*Math.PI/5)-Math.PI/2,rr=i%2===0?13:5;if(i===0)ctx.moveTo(Math.cos(a)*rr,Math.sin(a)*rr);else ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr);}
+    ctx.closePath();ctx.fillStyle='#fff';ctx.fill();
+    ctx.shadowBlur=0;ctx.restore();
+    ctx.fillStyle='#aaaacc';ctx.font='10px Fira Code,monospace';ctx.fillText('query',qx+16,qy+4);
+  }
+  if (!pcaPoints.length) {
+    ctx.fillStyle='#1a1a38';ctx.font='13px Fira Code,monospace';ctx.textAlign='center';
+    ctx.fillText('Connecting to VectorDB…',sc.width/2,sc.height/2);ctx.textAlign='left';
+  }
+  pulse+=0.05;
+  requestAnimationFrame(drawFrame);
+}
+
+sc.addEventListener('mousemove', e => {
+  const rect=sc.getBoundingClientRect(),mx=e.clientX-rect.left,my=e.clientY-rect.top;
+  hoverItem=null; let best=18;
+  for (const pt of pcaPoints) {
+    const [cx,cy]=w2c(pt.x,pt.y),d=Math.hypot(mx-cx,my-cy);
+    if (d<best){best=d;hoverItem=pt.item;}
+  }
+  const tip=document.getElementById('tip');
+  if (hoverItem) {
+    const col=COL[hoverItem.category]||COL.default;
+    tip.style.display='block';tip.style.left=(e.clientX+14)+'px';tip.style.top=(e.clientY-8)+'px';
+    tip.innerHTML=`<span style="color:${col}">[${hoverItem.category}]</span><br>${hoverItem.metadata}`;
+  } else tip.style.display='none';
+});
+sc.addEventListener('mouseleave',()=>{hoverItem=null;document.getElementById('tip').style.display='none';});
+
+// ════════════════════════════════════════════════════════════
+//  LOAD DEMO ITEMS
+// ════════════════════════════════════════════════════════════
+async function loadItems() {
+  try {
+    const r = await fetch(API+'/items');
+    allItems = await r.json();
+    if (allItems.length >= 2) {
+      const coords = pca2D(allItems.map(v=>v.embedding));
+      pcaPoints = allItems.map((item,i)=>({x:coords[i][0],y:coords[i][1],item}));
+      let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+      for (const p of pcaPoints){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y);}
+      const px=(x1-x0)*.18||.1,py=(y1-y0)*.18||.1;
+      bounds={minX:x0-px,maxX:x1+px,minY:y0-py,maxY:y1+py};
+    }
+    document.getElementById('statsLabel').textContent=allItems.length+' vectors · '+DIMS+' dims';
+  } catch(_) {}
+}
+
+// ════════════════════════════════════════════════════════════
+//  DEMO SEARCH
+// ════════════════════════════════════════════════════════════
+function setAlgo(el) {
+  document.querySelectorAll('.algo-btn').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on'); selAlgo=el.dataset.algo;
+}
+
+async function runSearch() {
+  const text=document.getElementById('qInput').value.trim(); if(!text)return;
+  const emb=textToEmbedding(text),k=parseInt(document.getElementById('kSlider').value);
+  const metric=document.getElementById('metric').value;
+  const url=`${API}/search?v=${emb.join(',')}&k=${k}&metric=${metric}&algo=${selAlgo}`;
+  try {
+    const r=await fetch(url), data=await r.json();
+    searchResults=data.results||[]; hitIds=new Set(searchResults.map(r=>r.id));
+    const us=data.latencyUs||0;
+    document.getElementById('latBig').textContent=us<1000?us+' μs':(us/1000).toFixed(2)+' ms';
+    document.getElementById('latSub').textContent=selAlgo.toUpperCase()+'  ·  '+metric+'  ·  k='+k;
+    if (searchResults.length>0){
+      let sx=0,sy=0,sw=0;
+      for (let i=0;i<Math.min(3,searchResults.length);i++){
+        const pt=pcaPoints.find(p=>p.item.id===searchResults[i].id);
+        if(pt){const w=1/(i+1);sx+=pt.x*w;sy+=pt.y*w;sw+=w;}
+      }
+      if(sw>0)queryPt={x:sx/sw+(Math.random()-.5)*.015,y:sy/sw+(Math.random()-.5)*.015};
+    }
+    renderResults(searchResults); drawVecChart(emb);
+  } catch(_){alert('Cannot reach server — is it running on :8080?');}
+}
+
+document.getElementById('qInput').addEventListener('keydown',e=>{if(e.key==='Enter')runSearch();});
+
+function renderResults(results) {
+  if (!results||!results.length){document.getElementById('results').innerHTML='<div style="color:var(--muted);font-size:11px">No results</div>';return;}
+  document.getElementById('results').innerHTML=results.map((r,i)=>{
+    const col=COL[r.category]||COL.default;
+    return `<div class="rcard" onmouseenter="hoverItem={id:${r.id}}" onmouseleave="hoverItem=null">
+      <div class="rrank">#${i+1} NEAREST</div>
+      <div class="rmeta">${r.metadata}</div>
+      <div class="rfoot">
+        <span class="rcat" style="background:${col}18;color:${col};border:1px solid ${col}44">${r.category.toUpperCase()}</span>
+        <span class="rdist">dist: ${r.distance.toFixed(5)}</span>
+        <button class="del" onclick="deleteItem(${r.id})">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function drawVecChart(emb) {
+  const vc=document.getElementById('vecCvs'),W=vc.parentElement.clientWidth;
+  vc.width=W;const vx=vc.getContext('2d');
+  vx.clearRect(0,0,W,76);vx.fillStyle='#07070f';vx.fillRect(0,0,W,76);
+  const bw=(W-4)/DIMS;
+  for (let i=0;i<DIMS;i++){
+    const h=emb[i]*58,x=2+i*bw,col=DIM_COL[i];
+    vx.shadowColor=col;vx.shadowBlur=5;vx.fillStyle=col+'aa';vx.fillRect(x+1,63-h,bw-2,h);
+  }
+  vx.shadowBlur=0;vx.font='8px monospace';vx.textAlign='center';
+  [['CS',0],['MATH',4],['FOOD',8],['SPORT',12]].forEach(([lbl,gi],i)=>{
+    vx.fillStyle=Object.values(COL)[i]+'77';vx.fillText(lbl,2+(gi+1.5)*bw,74);
+  });
+  vx.textAlign='left';
+}
+
+async function runBenchmark() {
+  const text=document.getElementById('qInput').value.trim()||'binary tree algorithm';
+  const emb=textToEmbedding(text),metric=document.getElementById('metric').value;
+  try {
+    const r=await fetch(`${API}/benchmark?v=${emb.join(',')}&k=5&metric=${metric}`);
+    const d=await r.json();
+    document.getElementById('benchSec').style.display='block';
+    const mx=Math.max(d.bruteforceUs,d.kdtreeUs,d.hnswUs,1);
+    document.getElementById('benchBars').innerHTML=[
+      {lbl:'Brute Force',us:d.bruteforceUs,col:'#f38ba8'},
+      {lbl:'KD-Tree',    us:d.kdtreeUs,    col:'#89dceb'},
+      {lbl:'HNSW',       us:d.hnswUs,      col:'#b388ff'},
+    ].map(({lbl,us,col})=>{
+      const pct=Math.max((us/mx)*100,2),disp=us<1000?us+' μs':(us/1000).toFixed(2)+' ms';
+      return `<div class="brow"><div class="blabel"><span style="color:${col}">${lbl}</span><span style="color:var(--muted)">${disp}</span></div><div class="btrack"><div class="bfill" style="width:${pct}%;background:${col}"></div></div></div>`;
+    }).join('');
+  } catch(_) {}
+}
+
+async function loadHNSW() {
+  try {
+    const r=await fetch(API+'/hnsw-info'), d=await r.json();
+    const maxN=d.nodesPerLayer[0]||1;
+    document.getElementById('layers').innerHTML=d.nodesPerLayer.map((cnt,lyr)=>{
+      const pct=Math.max((cnt/maxN)*100,2),edg=d.edgesPerLayer[lyr]||0;
+      return `<div class="lrow"><div class="lnum">L${lyr}</div><div class="ltrack"><div class="lfill" style="width:${pct}%"></div></div><div class="lcount">${cnt}n · ${edg}e</div></div>`;
+    }).join('')||'<div style="color:var(--muted);font-size:11px">Empty</div>';
+  } catch(_) {}
+}
+
+async function addVector() {
+  const meta=document.getElementById('addMeta').value.trim(),cat=document.getElementById('addCat').value;
+  if(!meta)return;
+  const emb=textToEmbedding(meta+' '+cat);
+  try {
+    await fetch(API+'/insert',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({metadata:meta,category:cat,embedding:emb})});
+    document.getElementById('addMeta').value='';
+    await loadItems();loadHNSW();
+  } catch(_) {}
+}
+
+async function deleteItem(id) {
+  try {
+    await fetch(`${API}/delete/${id}`,{method:'DELETE'});
+    searchResults=searchResults.filter(r=>r.id!==id);hitIds.delete(id);
+    renderResults(searchResults);await loadItems();loadHNSW();
+  } catch(_) {}
+}
+
+// ════════════════════════════════════════════════════════════
+//  DOCUMENT MANAGEMENT
+// ════════════════════════════════════════════════════════════
+async function checkOllamaStatus() {
+  try {
+    const r=await fetch(API+'/status'), d=await r.json();
+    const badge=document.getElementById('ollamaBadge');
+    const box=document.getElementById('ollamaStatus');
+    if (d.ollamaAvailable) {
+      badge.className='badge ok'; badge.textContent='OLLAMA ✓';
+      box.className='ollama-status ok';
+      box.innerHTML=`<span style="color:var(--green)">● Online</span><br>`+
+        `Embed: <span style="color:var(--accent)">${d.embedModel}</span><br>`+
+        `Generate: <span style="color:var(--accent)">${d.genModel}</span><br>`+
+        `Dims: <span style="color:var(--muted)">${d.docDims||'(first insert sets this)'}</span><br>`+
+        `Documents: <span style="color:var(--text)">${d.docCount}</span>`;
+    } else {
+      badge.className='badge err'; badge.textContent='OLLAMA ✗';
+      box.className='ollama-status err';
+      box.innerHTML=`<span style="color:var(--red)">● Offline</span><br><br>`+
+        `To enable RAG features:<br>`+
+        `<span style="color:var(--muted)">1. Install from ollama.com<br>`+
+        `2. ollama pull nomic-embed-text<br>`+
+        `3. ollama pull llama3.2</span>`;
+    }
+  } catch(_) {}
+}
+
+async function insertDocument() {
+  const title=document.getElementById('docTitle').value.trim();
+  const text=document.getElementById('docText').value.trim();
+  const btn=document.getElementById('insertDocBtn');
+  const status=document.getElementById('insertStatus');
+  if(!title||!text){status.textContent='⚠ Need both a title and text.';return;}
+
+  btn.disabled=true; btn.textContent='Embedding…';
+  status.innerHTML='<span style="color:var(--muted)">Calling Ollama nomic-embed-text…</span>';
+
+  try {
+    const r=await fetch(API+'/doc/insert',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({title,text})
+    });
+    const d=await r.json();
+    if (d.error) {
+      status.innerHTML=`<span style="color:var(--red)">✗ ${d.error}</span>`;
+    } else {
+      status.innerHTML=`<span style="color:var(--green)">✓ Inserted ${d.chunks} chunk(s) · ${d.dims}D embeddings</span>`;
+      document.getElementById('docTitle').value='';
+      document.getElementById('docText').value='';
+
+          // Insert a 16D fake vector into the visualizer DB so it shows up on the map
+          const emb16 = textToEmbedding(title + ' ' + text);
+          fetch(API+'/insert', {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({metadata: title, category: 'doc', embedding: emb16})
+          }).then(() => { loadItems().then(loadHNSW); });
+
+      loadDocList(); checkOllamaStatus();
+    }
+  } catch(_) {
+    status.innerHTML='<span style="color:var(--red)">✗ Server error</span>';
+  }
+  btn.disabled=false; btn.textContent='⚡ EMBED & INSERT';
+}
+
+async function loadDocList() {
+  try {
+    const r=await fetch(API+'/doc/list'), docs=await r.json();
+    document.getElementById('docCountLabel').textContent=docs.length;
+    if (!docs.length) {
+      document.getElementById('docList').innerHTML='<div style="color:var(--muted);font-size:11px">No documents yet.</div>';
+      return;
+    }
+    document.getElementById('docList').innerHTML=docs.map(d=>`
+      <div class="dcard">
+        <div class="dcard-title">${d.title}</div>
+        <div class="dcard-preview">${d.preview}</div>
+        <div class="dcard-foot">
+          <span class="dcard-words">${d.words} words</span>
+          <button class="del" onclick="deleteDoc(${d.id})">✕</button>
+        </div>
+      </div>`).join('');
+  } catch(_) {}
+}
+
+async function deleteDoc(id) {
+  try {
+    await fetch(`${API}/doc/delete/${id}`,{method:'DELETE'});
+    loadDocList(); checkOllamaStatus();
+  } catch(_) {}
+}
+
+// ════════════════════════════════════════════════════════════
+//  RAG  — Ask AI
+// ════════════════════════════════════════════════════════════
+document.getElementById('ragQuestion').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.ctrlKey)askAI();
+});
+
+async function askAI() {
+  const question=document.getElementById('ragQuestion').value.trim();
+  if(!question)return;
+  const k=parseInt(document.getElementById('ragK').value);
+  const btn=document.getElementById('askBtn');
+  btn.disabled=true; btn.textContent='Thinking…';
+
+  const history=document.getElementById('chatHistory');
+  // Clear previous conversation
+  history.innerHTML='';
+
+  // Show question bubble
+  const qDiv=document.createElement('div'); qDiv.className='chat-q';
+  qDiv.textContent=question; history.appendChild(qDiv);
+
+  // Show thinking indicator
+  const thinkDiv=document.createElement('div'); thinkDiv.className='thinking';
+  thinkDiv.innerHTML='<div class="spinner"></div>Retrieving context & generating answer…';
+  history.appendChild(thinkDiv);
+  history.scrollTop=history.scrollHeight;
+
+  // Update the scatter plot visualizer in the background using the real 768D DB
+  fetch(API+'/doc/search', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({question, k})
+  })
+  .then(res=>res.json())
+  .then(data => {
+    if (data.contexts && data.contexts.length > 0) {
+      hitIds = new Set();
+      let sx=0, sy=0, sw=0;
+      data.contexts.forEach((ctx, i) => {
+        // Match the RAG chunk title back to the visualizer document metadata
+        const pt = pcaPoints.find(p => p.item.category === 'doc' && ctx.title.startsWith(p.item.metadata));
+        if (pt) {
+          hitIds.add(pt.item.id);
+          const w = 1/(i+1); sx += pt.x*w; sy += pt.y*w; sw += w;
+        }
+      });
+      if (sw > 0) queryPt = {x: sx/sw + (Math.random()-.5)*.015, y: sy/sw + (Math.random()-.5)*.015};
+    } else {
+      hitIds = new Set();
+      // Fallback: If no RAG docs match, visually move the star to the 16D semantic space anyway!
+      const emb16 = textToEmbedding(question);
+      fetch(`${API}/search?v=${emb16.join(',')}&k=3&metric=cosine&algo=hnsw`)
+        .then(res2=>res2.json())
+        .then(data2 => {
+          if (data2.results && data2.results.length>0) {
+            let sx=0,sy=0,sw=0;
+            for (let i=0;i<Math.min(3,data2.results.length);i++) {
+              const pt=pcaPoints.find(p=>p.item.id===data2.results[i].id);
+              if(pt){const w=1/(i+1);sx+=pt.x*w;sy+=pt.y*w;sw+=w;}
+            }
+            if(sw>0) queryPt={x:sx/sw+(Math.random()-.5)*.015,y:sy/sw+(Math.random()-.5)*.015};
+          }
+        }).catch(()=>{});
+    }
+  }).catch(()=>{});
+
+  try {
+    const r=await fetch(API+'/doc/ask',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({question,k})
+    });
+    const d=await r.json();
+    thinkDiv.remove();
+
+    const aDiv=document.createElement('div'); aDiv.className='chat-a';
+
+    if (d.error) {
+      aDiv.innerHTML=`<div class="chat-a-label">ERROR</div><div class="chat-a-text" style="color:var(--red)">${d.error}</div>`;
+    } else {
+      // Build answer block with typewriter
+      aDiv.innerHTML=`<div class="chat-a-label">🤖 ${d.model||'llm'}</div>`+
+        `<div class="chat-a-text" id="typeTarget"></div>`+
+        `<div class="chat-ctx">`+
+          `<div class="chat-ctx-label">RETRIEVED CONTEXT (${d.contexts.length} chunks)</div>`+
+          d.contexts.map((c,i)=>`<span class="ctx-chip" onclick="toggleCtx(${i})">#${i+1} ${c.title} · ${c.distance.toFixed(3)}</span>`+
+            `<div class="ctx-expand" id="ctx-${i}">${c.text}</div>`).join('')+
+        `</div>`;
+      history.appendChild(aDiv);
+
+      // Typewriter effect
+      const target=aDiv.querySelector('#typeTarget');
+      target.classList.add('typing');
+      const full=d.answer; let i=0;
+      const timer=setInterval(()=>{
+        if(i>=full.length){clearInterval(timer);target.classList.remove('typing');return;}
+        const chunk=full.slice(i,i+3); target.textContent+=chunk; i+=3;
+        history.scrollTop=history.scrollHeight;
+      },18);
+    }
+
+    if (!d.error) { /* already appended above */ }
+    else history.appendChild(aDiv);
+
+  } catch(e) {
+    thinkDiv.remove();
+    const err=document.createElement('div');err.className='chat-a';
+    err.innerHTML='<div class="chat-a-label">ERROR</div><div class="chat-a-text" style="color:var(--red)">Server error — is the backend running?</div>';
+    history.appendChild(err);
+  }
+
+  document.getElementById('ragQuestion').value='';
+  btn.disabled=false; btn.textContent='🤖 ASK AI';
+  history.scrollTop=history.scrollHeight;
+}
+
+function toggleCtx(i) {
+  const el=document.getElementById('ctx-'+i);
+  el.style.display=el.style.display==='block'?'none':'block';
+}
+
+// ════════════════════════════════════════════════════════════
+//  BOOT
+// ════════════════════════════════════════════════════════════
+resize(); drawFrame();
+loadItems().then(loadHNSW);
+checkOllamaStatus();
+
+</script>
+</body>
+</html>
